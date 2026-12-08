@@ -64,29 +64,35 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
     // Draw buffered data:
     // we select the buffer, get the shader var ref, tell opengl the format of the data
     // and then draw the data
-    fun drawIndexedBufferedData(vertices: Buffer, indices: Buffer, stride: Int, attrVarRef: Int, startOfIndicesInBuffer: Int  = 0) {
-        drawIndexedBufferedData(vertices, indices, stride, attrVarRef, GLES20.GL_TRIANGLES, startOfIndicesInBuffer)
+    fun drawIndexedBufferedData(vertices: Buffer, indices: Buffer, stride: Int, attrVarRef: Int, indexType: Int = GLES20.GL_UNSIGNED_SHORT, startOfIndicesInBuffer: Int  = 0) {
+        drawIndexedBufferedData(vertices, indices, stride, attrVarRef, indexType,GLES20.GL_TRIANGLES,  startOfIndicesInBuffer)
     }
 
-    fun drawIndexedBufferedData(vertices: Buffer, indices: Buffer,  stride: Int, attrVarRef: Int, mode: Int, startOfIndicesInBuffer: Int = 0) {
+    fun drawIndexedBufferedData(vertices: Buffer, indices: Buffer,  stride: Int, attrVarRef: Int,  indexType: Int, mode: Int, startOfIndicesInBuffer: Int = 0) {
         if (valid) {
             specifyBufferedDataFormat(attrVarRef, vertices, stride)
             indices.position(startOfIndicesInBuffer)
-            drawElements(indices, mode)
+            drawElements(indices, mode, indexType)
         }
     }
 
     fun specifyBufferedDataFormat(attrVarRef: Int, vertices: Buffer, stride: Int, startOfDataInBuffer: Int = 0, valuesPerVertex: Int = 3) {
         vertices.position(startOfDataInBuffer)
-        GLES20.glEnableVertexAttribArray(attrVarRef)
         GLES20.glVertexAttribPointer(attrVarRef, valuesPerVertex, GLES20.GL_FLOAT, false, stride, vertices)
     }
 
-    fun drawElements(indices: Buffer, mode: Int = GLES20.GL_TRIANGLES) {
-        GLES20.glDrawElements(mode, indices.limit(), GLES20.GL_UNSIGNED_SHORT, indices)
+
+    fun drawElements(indices: Buffer,  mode: Int = GLES20.GL_TRIANGLES, indexType: Int = GLES20.GL_UNSIGNED_SHORT) {
+        GLES20.glDrawElements(mode, indices.limit(), indexType, indices)
     }
+    
     fun getAttribLocation(shaderVar: String): Int {
-        return if (valid) GLES20.glGetAttribLocation(shaderProgram, shaderVar) else -1
+        if(valid) {
+            val index = GLES20.glGetAttribLocation(shaderProgram, shaderVar)
+            GLES20.glEnableVertexAttribArray(index)
+            return index
+        }
+        return -1
     }
 
     fun getUniformLocation(shaderVar: String) : Int {
@@ -123,29 +129,20 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
 
 
 
-    fun drawTexturedBufferedData(vertices: Buffer, indices: Buffer, attrVarRef: Int, attrTexVarRef: Int, mode: Int) {
+    // texBuf is an optional separate texture buffer. If null, it's assumed texcoords are in the vertex buffer, following the vertices
+    fun drawTexturedBufferedData(vertices: Buffer, indices: Buffer, attrVarRef: Int, attrTexVarRef: Int, vertexDisplacement: Int, textureDisplacement: Int, stride: Int, indexType: Int = GLES20.GL_UNSIGNED_SHORT, mode: Int = GLES20.GL_TRIANGLES) {
+
         if (valid) {
-            errorCheck("getShaderVarRef, vertices, attrVarRef=$attrVarRef")
-            GLES20.glEnableVertexAttribArray(attrVarRef)
-            errorCheck("glEnableVertexAttribArray, vertices")
 
+            vertices.position(vertexDisplacement)
+            GLES20.glVertexAttribPointer(attrVarRef, 3, GLES20.GL_FLOAT, false, stride, vertices)
 
-            vertices.position(0)
-            GLES20.glVertexAttribPointer(attrVarRef, 3, GLES20.GL_FLOAT, false, 20, vertices)
-            errorCheck("glVertexAttribPointer, vertices")
+            vertices.position(textureDisplacement) // texcoords begin at record 3
 
-            errorCheck("getShaderVarRef, tex")
-            GLES20.glEnableVertexAttribArray(attrTexVarRef)
-            errorCheck("glEnableVertexAttribArray, tex")
-            vertices.position(3)
-            GLES20.glVertexAttribPointer(attrTexVarRef, 2, GLES20.GL_FLOAT, false, 20, vertices)
-            errorCheck("glVertexAttribPointer, tex")
-
+            GLES20.glVertexAttribPointer(attrTexVarRef, 2, GLES20.GL_FLOAT, false, stride, vertices)
             indices.position(0)
-            //   vertices.position(0);
-            GLES20.glDrawElements(mode, indices.limit(), GLES20.GL_UNSIGNED_SHORT, indices)
-            errorCheck("glDrawElements")
 
+            GLES20.glDrawElements(mode, indices.limit(), indexType, indices)
         }
     }
 
@@ -165,7 +162,8 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
         GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, compileStatus, 0)
 
         if (compileStatus[0] == 0) {
-            lastShaderError = GLES20.glGetProgramInfoLog(shader)
+
+            lastShaderError = "Compile error: ${GLES20.glGetShaderInfoLog(shader)}"
             GLES20.glDeleteShader(shader)
             return -1
         }
@@ -181,7 +179,7 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
         GLES20.glGetProgramiv(shaderProgram, GLES20.GL_LINK_STATUS, linkStatus, 0)
 
         if (linkStatus[0] == 0) {
-            lastShaderError = GLES20.glGetProgramInfoLog(shaderProgram)
+            lastShaderError = "Link error: ${GLES20.glGetProgramInfoLog(shaderProgram)}"
             GLES20.glDeleteProgram(shaderProgram)
             return -1
         }
@@ -190,10 +188,26 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
     }
 
 
+
     private fun errorCheck(location: String) {
         val i = GLES20.glGetError()
         if(i != GLES20.GL_NO_ERROR) {
             Log.e("OpenGLWrapper.GPUInterface", "**********OpenGL error for GPU interface $id at $location code $i")
         }
+    }
+    
+     fun drawIndexedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVarRef: Int, nIndices: Int, mode: Int = GLES20.GL_TRIANGLES) {
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vBufId)
+        GLES20.glVertexAttribPointer(attrVarRef, 3, GLES20.GL_FLOAT, false, stride, 0)
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, iBufId)
+        GLES20.glDrawElements(mode, nIndices, GLES20.GL_UNSIGNED_SHORT, 0)
+    }
+    
+    fun drawTexturedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVarRef: Int, attrTexRef: Int, nIndices: Int, mode: Int = GLES20.GL_TRIANGLES) {
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vBufId)
+        GLES20.glVertexAttribPointer(attrVarRef, 3, GLES20.GL_FLOAT, false, stride, 0)
+        GLES20.glVertexAttribPointer(attrTexRef, 2, GLES20.GL_FLOAT, false, stride, 3*Float.SIZE_BYTES)
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, iBufId)
+        GLES20.glDrawElements(mode, nIndices, GLES20.GL_UNSIGNED_SHORT, 0)
     }
 }

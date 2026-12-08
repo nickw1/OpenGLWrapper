@@ -2,7 +2,7 @@ package freemap.openglwrapper
 
 import android.opengl.Matrix
 
-class GLMatrix(var values: FloatArray = floatArrayOf(1f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f)) {
+class GLMatrix(val values: FloatArray = floatArrayOf(1f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f)) {
 
     val axes = mapOf('x' to floatArrayOf(1.0f, 0.0f, 0.0f), 'y' to floatArrayOf(0.0f, 1.0f, 0.0f), 'z' to floatArrayOf(0.0f, 0.0f, 1.0f))
 
@@ -47,5 +47,9 @@ class GLMatrix(var values: FloatArray = floatArrayOf(1f,0f,0f,0f,0f,1f,0f,0f,0f,
         val result = vec.clone()
         Matrix.multiplyMV(result, 0, values, 0, vec, 0)
         return result
+    }
+
+    fun scale(factor: Float) {
+        Matrix.scaleM(values, 0, factor, factor, factor)
     }
 }

@@ -13,7 +13,7 @@ import java.nio.ShortBuffer
 
 object OpenGLUtils {
     // http://stackoverflow.com/questions/6414003/using-surfacetexture-in-android
-    val GL_TEXTURE_EXTERNAL_OES = 0x8d65
+    // val GL_TEXTURE_EXTERNAL_OES = 0x8d65
 
     fun makeFloatBuffer(vertices: FloatArray): FloatBuffer {
         val bbuf = ByteBuffer.allocateDirect(vertices.size * Float.SIZE_BYTES)
@@ -84,9 +84,32 @@ object OpenGLUtils {
             val bmp = BitmapFactory.decodeStream(inputStream, null, options)
             GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bmp, 0)
             bmp?.recycle()
-            // Now bind the texture ID to a texture unit as before, and send the texture unit to your shader...
+
         }
         return textureId
     }
 
+    fun enableVertexAttribArray(shaderVarRef: Int) {
+        GLES20.glEnableVertexAttribArray(shaderVarRef)
+    }
+
+    fun disableVertexAttribArray(shaderVarRef: Int) {
+        GLES20.glDisableVertexAttribArray(shaderVarRef)
+    }
+    
+    fun genGPUBuffers() : IntArray {
+        val array = IntArray(2)
+        GLES20.glGenBuffers(2, array, 0)
+        return array
+    }
+    
+    fun bufferVbo(vbuf: FloatBuffer, vBufId: Int) {
+      GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vBufId)
+      GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, vbuf.limit()*Float.SIZE_BYTES, vbuf, GLES20.GL_STATIC_DRAW)
+    }
+    
+    fun bufferEbo(ibuf: ShortBuffer, iBufId: Int) {
+      GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, iBufId)
+      GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, ibuf.limit()*Short.SIZE_BYTES, ibuf, GLES20.GL_STATIC_DRAW)
+    }
 }
