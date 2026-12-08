@@ -10,6 +10,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.nio.ShortBuffer
+import java.nio.IntBuffer
 
 object OpenGLUtils {
     // http://stackoverflow.com/questions/6414003/using-surfacetexture-in-android
@@ -111,5 +112,10 @@ object OpenGLUtils {
     fun bufferEbo(ibuf: ShortBuffer, iBufId: Int) {
       GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, iBufId)
       GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, ibuf.limit()*Short.SIZE_BYTES, ibuf, GLES20.GL_STATIC_DRAW)
+    }
+    
+    fun bufferEbo(ibuf: IntBuffer, iBufId: Int) {
+      GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, iBufId)
+      GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, ibuf.limit()*Int.SIZE_BYTES, ibuf, GLES20.GL_STATIC_DRAW)
     }
 }

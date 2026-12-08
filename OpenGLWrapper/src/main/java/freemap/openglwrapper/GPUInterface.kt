@@ -196,18 +196,18 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
         }
     }
     
-     fun drawIndexedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVarRef: Int, nIndices: Int, mode: Int = GLES20.GL_TRIANGLES) {
+    fun drawIndexedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVarRef: Int, nIndices: Int, indexType: Int = GLES20.GL_UNSIGNED_SHORT, mode: Int = GLES20.GL_TRIANGLES) {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vBufId)
         GLES20.glVertexAttribPointer(attrVarRef, 3, GLES20.GL_FLOAT, false, stride, 0)
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, iBufId)
-        GLES20.glDrawElements(mode, nIndices, GLES20.GL_UNSIGNED_SHORT, 0)
+        GLES20.glDrawElements(mode, nIndices, indexType, 0)
     }
-    
-    fun drawTexturedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVarRef: Int, attrTexRef: Int, nIndices: Int, mode: Int = GLES20.GL_TRIANGLES) {
+
+    fun drawTexturedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVarRef: Int, attrTexRef: Int, nIndices: Int, indexType: Int = GLES20.GL_UNSIGNED_SHORT, mode: Int = GLES20.GL_TRIANGLES) {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vBufId)
         GLES20.glVertexAttribPointer(attrVarRef, 3, GLES20.GL_FLOAT, false, stride, 0)
         GLES20.glVertexAttribPointer(attrTexRef, 2, GLES20.GL_FLOAT, false, stride, 3*Float.SIZE_BYTES)
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, iBufId)
-        GLES20.glDrawElements(mode, nIndices, GLES20.GL_UNSIGNED_SHORT, 0)
+        GLES20.glDrawElements(mode, nIndices, indexType, 0)
     }
 }
