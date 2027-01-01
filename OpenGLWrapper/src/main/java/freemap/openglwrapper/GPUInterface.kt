@@ -28,6 +28,9 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
     var lastShaderError = ""
         private set
 
+    val attributeVarRefs = mutableMapOf<String, Int>()
+    val uniformVarRefs = mutableMapOf<String, Int>()
+
     fun loadShaders(am: AssetManager, vertexShaderFile: String, fragmentShaderFile: String): Boolean {
         val vertexShaderSrc = OpenGLUtils.loadTextAsset(am, vertexShaderFile)
         val fragmentShaderSrc = OpenGLUtils.loadTextAsset(am, fragmentShaderFile)
@@ -68,11 +71,23 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
         drawIndexedBufferedData(vertices, indices, stride, attrVarRef, indexType,GLES20.GL_TRIANGLES,  startOfIndicesInBuffer)
     }
 
+    fun drawIndexedBufferedData(vertices: Buffer, indices: Buffer,  stride: Int, attrVar: String,  indexType: Int,  startOfIndicesInBuffer: Int = 0) {
+        attributeVarRefs[attrVar]?.let {
+            drawIndexedBufferedData(vertices, indices, stride, it, indexType, startOfIndicesInBuffer)
+        }
+    }
+
     fun drawIndexedBufferedData(vertices: Buffer, indices: Buffer,  stride: Int, attrVarRef: Int,  indexType: Int, mode: Int, startOfIndicesInBuffer: Int = 0) {
         if (valid) {
             specifyBufferedDataFormat(attrVarRef, vertices, stride)
             indices.position(startOfIndicesInBuffer)
             drawElements(indices, mode, indexType)
+        }
+    }
+
+    fun drawIndexedBufferedData(vertices: Buffer, indices: Buffer,  stride: Int, attrVar: String,  indexType: Int, mode: Int, startOfIndicesInBuffer: Int = 0) {
+        attributeVarRefs[attrVar]?.let {
+            drawIndexedBufferedData(vertices, indices, stride, it, indexType, mode, startOfIndicesInBuffer)
         }
     }
 
@@ -146,6 +161,23 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
         }
     }
 
+    fun drawTexturedBufferedData(vertices: Buffer, indices: Buffer, attrVar: String, attrTexVar: String, vertexDisplacement: Int, textureDisplacement: Int, stride: Int, indexType: Int = GLES20.GL_UNSIGNED_SHORT, mode: Int = GLES20.GL_TRIANGLES) {
+        attributeVarRefs[attrVar]?.let { attrVarRef ->
+            attributeVarRefs[attrTexVar]?.let { attrTexVarRef ->
+                drawTexturedBufferedData(
+                    vertices,
+                    indices,
+                    attrVarRef,
+                    attrTexVarRef,
+                    vertexDisplacement,
+                    textureDisplacement,
+                    stride,
+                    indexType,
+                    mode
+                )
+            }
+        }
+    }
     fun addVertexShader(shaderCode: String): Int {
         return compileShader(GLES20.GL_VERTEX_SHADER, shaderCode)
     }
@@ -203,11 +235,42 @@ class GPUInterface(val id: String="DefaultGPUInterface")  {
         GLES20.glDrawElements(mode, nIndices, indexType, 0)
     }
 
+    fun drawIndexedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVar: String, nIndices: Int, indexType: Int = GLES20.GL_UNSIGNED_SHORT, mode: Int = GLES20.GL_TRIANGLES) {
+        attributeVarRefs[attrVar]?.let {
+            drawIndexedBufferedDataVbo(vBufId, iBufId, stride, it, nIndices, indexType, mode)
+        }
+    }
     fun drawTexturedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVarRef: Int, attrTexRef: Int, nIndices: Int, indexType: Int = GLES20.GL_UNSIGNED_SHORT, mode: Int = GLES20.GL_TRIANGLES) {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vBufId)
         GLES20.glVertexAttribPointer(attrVarRef, 3, GLES20.GL_FLOAT, false, stride, 0)
         GLES20.glVertexAttribPointer(attrTexRef, 2, GLES20.GL_FLOAT, false, stride, 3*Float.SIZE_BYTES)
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, iBufId)
         GLES20.glDrawElements(mode, nIndices, indexType, 0)
+    }
+
+    fun drawTexturedBufferedDataVbo(vBufId: Int, iBufId: Int,  stride: Int, attrVar: String, attrTexVar: String, nIndices: Int, indexType: Int = GLES20.GL_UNSIGNED_SHORT, mode: Int = GLES20.GL_TRIANGLES) {
+        attributeVarRefs[attrVar]?.let { attrVarRef ->
+            attributeVarRefs[attrTexVar]?.let { attrTexVarRef ->
+                drawTexturedBufferedDataVbo(vBufId, iBufId, stride, attrVarRef, attrTexVarRef, nIndices, indexType, mode)
+            }
+        }
+    }
+
+    fun registerAttributeVars(attributeVars: Array<String>) {
+        attributeVars.forEach {
+            val ref = getAttribLocation(it)
+            if(ref >= 0) {
+                attributeVarRefs[it] = ref
+            }
+        }
+    }
+
+    fun registerUniformVars(uniformVars: Array<String>) {
+        uniformVars.forEach {
+            val ref = getUniformLocation(it)
+            if(ref >= 0) {
+                uniformVarRefs[it] = ref
+            }
+        }
     }
 }
